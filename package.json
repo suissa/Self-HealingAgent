@@ -1,0 +1,27 @@
+{
+  "name": "project-supervisor",
+  "version": "1.0.0",
+  "description": "A CLI agent that monitors terminal output, detects errors semantically, and executes remediation automatically.",
+  "main": "src/supervisor.mjs",
+  "type": "module",
+  "bin": {
+    "project-supervisor": "src/supervisor.mjs"
+  },
+  "scripts": {
+    "dev": "node src/supervisor.mjs",
+    "build:go": "go build -ldflags=\"-s -w\" -o dist/project-supervisor ./cmd/supervisor",
+    "build:node": "node scripts/build-node.mjs",
+    "install:go:global": "npm run build:go && node scripts/install-global.mjs go",
+    "install:node:global": "node scripts/install-global.mjs node",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [
+    "supervisor",
+    "auto-healing",
+    "cli",
+    "error-detection",
+    "devops"
+  ],
+  "author": "",
+  "license": "ISC"
+}

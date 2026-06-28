@@ -1,0 +1,42 @@
+# ProjectSupervisor Logs and Temporary Files
+
+# Logs directory (contains sensitive data and PII)
+.supervisor-logs/
+supervisor-*.log
+
+# Temporary files
+/tmp/
+*.tmp
+*-output.log
+*-fifo
+
+# IDE and Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment
+.env
+.env.local
+*.env.*.local
+
+# Build output
+dist/
+*.exe
+
+# Node.js
+node_modules/
+
+# Go
+go.sum
+
+# Test artifacts
+.test-results/
+*.test.log
