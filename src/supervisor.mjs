@@ -1,16 +1,16 @@
 #!/usr/bin/env node
 
 /**
- * ProjectSupervisor - CLI Agent for Auto-Healing Project Startup Errors
+ * Healme - CLI Agent for Auto-Healing Project Startup Errors
  *
- * Node.js port of project-supervisor.sh
+ * Node.js port of healme.sh
  * Monitors terminal output, detects errors semantically, and executes solutions
  * automatically using configurable error patterns and remediation pipelines.
  *
  * Usage:
  *   node src/supervisor.mjs make dev
  *   node src/supervisor.mjs npm run dev
- *   project-supervisor make dev  (when installed globally)
+ *   healme make dev  (when installed globally)
  */
 
 import { spawn, execSync } from "node:child_process";
@@ -101,7 +101,7 @@ class Supervisor {
     mkdirSync(this.logDir, { recursive: true });
     // Initialize log file
     writeFileSync(this.logFile, "");
-    this.logInfo("ProjectSupervisor initialized (Node.js)");
+    this.logInfo("Healme initialized (Node.js)");
     this.logInfo(`Logs: ${this.logFile}`);
   }
 
@@ -398,9 +398,9 @@ async function main() {
   const args = process.argv.slice(2);
 
   if (args.length === 0) {
-    console.error(`Usage: project-supervisor <command> [args...]`);
-    console.error(`Example: project-supervisor make dev`);
-    console.error(`Example: project-supervisor npm run dev`);
+    console.error(`Usage: healme <command> [args...]`);
+    console.error(`Example: healme make dev`);
+    console.error(`Example: healme npm run dev`);
     process.exit(1);
   }
 
@@ -423,7 +423,7 @@ async function main() {
   sup.mainCommand = args[0];
   sup.mainArgs = args.slice(1);
 
-  sup.logInfo("Starting ProjectSupervisor");
+  sup.logInfo("Starting Healme");
   sup.logInfo(`Command: ${args.join(" ")}`);
   console.error();
 

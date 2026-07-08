@@ -1,4 +1,4 @@
-# ProjectSupervisor Architecture
+# Healme Architecture
 
 Deep dive into the design, extensibility, and integration patterns.
 
@@ -6,10 +6,10 @@ Deep dive into the design, extensibility, and integration patterns.
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│                    ProjectSupervisor Agent                  │
+│                    Healme Agent                  │
 ├─────────────────────────────────────────────────────────────┤
 │                                                             │
-│  Input: ./project-supervisor.sh make dev                  │
+│  Input: ./healme.sh make dev                  │
 │     ↓                                                      │
 │  ┌─────────────────────────────────────────────────────┐  │
 │  │  1. Setup (logging, signal handlers, FIFOs)       │  │
@@ -65,7 +65,7 @@ Deep dive into the design, extensibility, and integration patterns.
 
 ## Core Components
 
-### 1. Main Script (`project-supervisor.sh`)
+### 1. Main Script (`healme.sh`)
 
 **Responsibility:** Orchestrate the entire auto-healing process.
 
@@ -146,7 +146,7 @@ postgres_startup_delay|failed to connect to.*postgres.*FATAL: the database syste
 **Example:**
 
 ```
-[2026-06-16 20:50:21] [INFO] ProjectSupervisor initialized
+[2026-06-16 20:50:21] [INFO] Healme initialized
 [2026-06-16 20:50:21] [INFO] Loaded error patterns
 [2026-06-16 20:50:23] [!] Error detected: postgres_startup_delay
 [2026-06-16 20:50:25] [✓] Docker Desktop started and ready
@@ -188,7 +188,7 @@ postgres_startup_delay|failed to connect to.*postgres.*FATAL: the database syste
 
 **Steps:**
 
-1. **Implement solution function in project-supervisor.sh:**
+1. **Implement solution function in healme.sh:**
    ```bash
    my_custom_check() {
        log_info "Running custom check..."
@@ -348,7 +348,7 @@ Total                Minimal (~10-20MB typical)
 **GitHub Actions:**
 
 ```yaml
-- name: Build with ProjectSupervisor
+- name: Build with Healme
   run: |
     cd .supervisor
     make run-supervised-go
@@ -360,7 +360,7 @@ Total                Minimal (~10-20MB typical)
 build:
   script:
     - cd .supervisor
-    - ./project-supervisor.sh make build
+    - ./healme.sh make build
 ```
 
 ### 2. IDE Integration
@@ -371,9 +371,9 @@ build:
 {
   "tasks": [
     {
-      "label": "Dev with ProjectSupervisor",
+      "label": "Dev with Healme",
       "type": "shell",
-      "command": "./.supervisor/project-supervisor.sh",
+      "command": "./.supervisor/healme.sh",
       "args": ["make", "dev"],
       "isBackground": true
     }
@@ -387,9 +387,9 @@ build:
 
 ```dockerfile
 COPY .supervisor /app/.supervisor
-RUN chmod +x /app/.supervisor/project-supervisor.sh
+RUN chmod +x /app/.supervisor/healme.sh
 
-CMD ["/app/.supervisor/project-supervisor.sh", "npm", "run", "dev"]
+CMD ["/app/.supervisor/healme.sh", "npm", "run", "dev"]
 ```
 
 ## Error Handling Strategy
@@ -447,21 +447,21 @@ Action: User must intervene manually
 ```bash
 # Simulate PostgreSQL not running
 docker-compose down
-./project-supervisor.sh make dev
+./healme.sh make dev
 
 # Simulate port conflict
 lsof -i :5432  # check what's running
-./project-supervisor.sh make dev
+./healme.sh make dev
 ```
 
 ### Load Testing
 
 ```bash
 # High-frequency output
-./project-supervisor.sh ./slow-startup-simulator.sh
+./healme.sh ./slow-startup-simulator.sh
 
 # Large output
-./project-supervisor.sh ./chatty-application.sh
+./healme.sh ./chatty-application.sh
 ```
 
 ## Future Enhancements
@@ -529,7 +529,7 @@ log_info "Connection: $clean_connection"
 
 **Mitigation:**
 - Add user to docker group: `sudo usermod -aG docker $USER`
-- Or run ProjectSupervisor with sudo explicitly
+- Or run Healme with sudo explicitly
 - Never auto-sudo in scripts
 
 ### 4. Resource Exhaustion
@@ -546,7 +546,7 @@ log_info "Connection: $clean_connection"
 ### Enable Trace Mode
 
 ```bash
-bash -x ./project-supervisor.sh make dev 2>&1 | tee trace.log
+bash -x ./healme.sh make dev 2>&1 | tee trace.log
 ```
 
 ### Check Pattern File
@@ -567,7 +567,7 @@ echo "$ERROR" | grep -E "$PATTERN" && echo "MATCH" || echo "NO MATCH"
 
 ```bash
 # In terminal 1
-./project-supervisor.sh make dev
+./healme.sh make dev
 
 # In terminal 2
 tail -f .supervisor-logs/supervisor-*.log

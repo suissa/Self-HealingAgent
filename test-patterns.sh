@@ -277,7 +277,7 @@ main() {
         FILTER="all"
     fi
 
-    echo -e "${BLUE}ProjectSupervisor - Pattern Tester${NC}"
+    echo -e "${BLUE}Healme - Pattern Tester${NC}"
     echo "Testing error patterns from: $CONFIG_FILE"
     echo ""
 

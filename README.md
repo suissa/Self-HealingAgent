@@ -1,10 +1,10 @@
-# ProjectSupervisor - Auto-Healing CLI Agent
+# Healme - Auto-Healing CLI Agent
 
 A shell-based agent that monitors terminal output, detects errors semantically, and executes remediation automatically.
 
 ## Overview
 
-ProjectSupervisor monitors your project's startup command output, identifies error patterns, and automatically applies solutions when failures occur. No manual intervention needed.
+Healme monitors your project's startup command output, identifies error patterns, and automatically applies solutions when failures occur. No manual intervention needed.
 
 ### Key Features
 
@@ -40,7 +40,7 @@ make dev
 
 Use:
 ```bash
-./project-supervisor.sh make dev
+./healme.sh make dev
 ```
 
 Or use the Makefile:
@@ -61,7 +61,7 @@ make logs-all      # List all logs
 
 ### 1. Command Execution
 ```
-project-supervisor.sh [command] [args...]
+healme.sh [command] [args...]
 ```
 Wraps your command and monitors output in real-time.
 
@@ -104,7 +104,7 @@ Remediation happens in stages:
 All attempts are logged to `.supervisor-logs/supervisor-TIMESTAMP.log`:
 
 ```
-[2026-06-16 20:50:21] [INFO] ProjectSupervisor initialized
+[2026-06-16 20:50:21] [INFO] Healme initialized
 [2026-06-16 20:50:21] [INFO] Loaded error patterns
 [2026-06-16 20:50:21] [INFO] Executing: make dev
 [2026-06-16 20:50:23] [!] Error detected: postgres_startup_delay
@@ -162,7 +162,7 @@ Comma-separated list of solutions executed in order. Failures don't stop the pip
 
 ### Adding Custom Solutions
 
-Edit `project-supervisor.sh` and add to the `execute_solution()` function:
+Edit `healme.sh` and add to the `execute_solution()` function:
 
 ```bash
 execute_solution() {
@@ -214,7 +214,7 @@ server error (FATAL: the database system is starting up (SQLSTATE 57P03))
 
 **Usage:**
 ```bash
-./project-supervisor.sh make dev
+./healme.sh make dev
 ```
 
 **Output:**
@@ -239,13 +239,13 @@ redis_connection_refused|Error.*Redis.*connection refused|external_service|docke
 
 Usage:
 ```bash
-./project-supervisor.sh npm run dev
+./healme.sh npm run dev
 ```
 
 ### Example 3: Python Django
 
 ```bash
-./project-supervisor.sh python manage.py runserver
+./healme.sh python manage.py runserver
 ```
 
 ## Advanced Usage
@@ -255,11 +255,11 @@ Usage:
 ```bash
 # GitHub Actions
 - name: Run with auto-healing
-  run: ./project-supervisor.sh make dev
+  run: ./healme.sh make dev
 
 # GitLab CI
 script:
-  - ./project-supervisor.sh make dev
+  - ./healme.sh make dev
 ```
 
 ### Integration with IDE
@@ -270,10 +270,10 @@ script:
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "Debug with ProjectSupervisor",
+            "name": "Debug with Healme",
             "type": "node",
             "request": "launch",
-            "preLaunchTask": "${workspaceFolder}/.supervisor/project-supervisor.sh make dev"
+            "preLaunchTask": "${workspaceFolder}/.supervisor/healme.sh make dev"
         }
     ]
 }
@@ -300,7 +300,7 @@ service1_start() {
 ## Architecture
 
 ```
-project-supervisor.sh              Main agent script
+healme.sh              Main agent script
 ├── error-patterns.conf           Error pattern definitions
 ├── .supervisor-logs/
 │   ├── supervisor-1718562621.log
@@ -311,7 +311,7 @@ project-supervisor.sh              Main agent script
 ### Process Flow
 
 ```
-Input: ./project-supervisor.sh make dev
+Input: ./healme.sh make dev
   ↓
 Setup (logging, cleanup handlers)
   ↓
@@ -355,7 +355,7 @@ echo "your error message" | grep -E "your.*regex.*pattern"
 ```
 
 ### Enable Verbose Logging
-Edit `project-supervisor.sh` and uncomment debug lines.
+Edit `healme.sh` and uncomment debug lines.
 
 ### Check Docker Status
 ```bash
@@ -366,9 +366,9 @@ docker logs [service_name]
 
 ## Troubleshooting
 
-### "Command not found: project-supervisor.sh"
+### "Command not found: healme.sh"
 ```bash
-chmod +x project-supervisor.sh
+chmod +x healme.sh
 ```
 
 ### "Permission denied" errors in docker-compose up

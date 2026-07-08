@@ -1,5 +1,5 @@
 ================================================================================
-                    ProjectSupervisor - Project Summary
+                    Healme - Project Summary
 ================================================================================
 
 PROJECT: Self-Healing CLI Agent for Auto-Remediation
@@ -22,7 +22,7 @@ A complete, production-ready shell script system that:
 
 Example:
   Before: make dev → fails with PostgreSQL connection error → manual fix needed
-  After:  ./project-supervisor.sh make dev → detects error → starts Docker → 
+  After:  ./healme.sh make dev → detects error → starts Docker →
           runs docker-compose → waits for PostgreSQL → retries → SUCCESS ✓
 
 ================================================================================
@@ -36,7 +36,7 @@ PROJECT STRUCTURE
 ├── 📖 ARCHITECTURE.md         (Technical deep dive)
 ├── 📖 INDEX.md                (File reference guide)
 │
-├── 🔧 project-supervisor.sh   (Main agent script - 500 lines)
+├── 🔧 healme.sh   (Main agent script - 500 lines)
 ├── ⚙️  error-patterns.conf    (Error→Solution mappings - 50 patterns)
 ├── 🧪 test-patterns.sh        (Pattern validator - 300 lines)
 ├── 📋 Makefile                (Convenience commands)
@@ -92,14 +92,14 @@ QUICK START (5 MINUTES)
 ================================================================================
 
 1. Setup (30 seconds)
-   chmod +x project-supervisor.sh test-patterns.sh
+   chmod +x healme.sh test-patterns.sh
    make setup
 
 2. Test (1 minute)
    ./test-patterns.sh
 
 3. Run (30 seconds)
-   ./project-supervisor.sh make dev
+   ./healme.sh make dev
 
 4. Customize (2 minutes)
    Edit error-patterns.conf to add your own patterns
@@ -110,17 +110,17 @@ See QUICKSTART.md for detailed instructions.
 EXAMPLE: PostgreSQL Connection Error (Go Project)
 ================================================================================
 
-ERROR (what happens without ProjectSupervisor):
+ERROR (what happens without Healme):
   $ make dev
   failed to connect to `host=localhost user=postgres database=postgres`:
   server error (FATAL: the database system is starting up (SQLSTATE 57P03))
   exit status 1
-  
+
   → Manual fix needed: Start Docker, run docker-compose up -d, retry
 
-SOLUTION (with ProjectSupervisor):
-  $ ./project-supervisor.sh make dev
-  
+SOLUTION (with Healme):
+  $ ./healme.sh make dev
+
   [INFO] Error detected: postgres_startup_delay
   [INFO] Remediation Stage 1: start_docker_desktop
   [✓] Docker Desktop started and ready
@@ -129,7 +129,7 @@ SOLUTION (with ProjectSupervisor):
   [✓] PostgreSQL is ready
   [INFO] Remediation Stage 3: retry_main_command
   [✓] Command succeeded after remediation
-  
+
   → Fully automated, no manual intervention needed!
 
 ================================================================================
@@ -225,7 +225,7 @@ INTEGRATION OPTIONS
 ================================================================================
 
 1. Local Development
-   ./project-supervisor.sh make dev
+   ./healme.sh make dev
 
 2. Makefile Integration
    make run-supervised-go    # or -node, -python
@@ -235,7 +235,7 @@ INTEGRATION OPTIONS
    See README.md "Advanced Usage" section
 
 4. Docker Integration
-   RUN ./.supervisor/project-supervisor.sh npm run dev
+   RUN ./.supervisor/healme.sh npm run dev
 
 5. IDE Integration
    VS Code, JetBrains, etc.
@@ -261,15 +261,15 @@ View Execution Logs:
   tail -f .supervisor-logs/*.log  # Live tail
 
 Trace Execution:
-  bash -x ./project-supervisor.sh make dev 2>&1 | tee debug.log
+  bash -x ./healme.sh make dev 2>&1 | tee debug.log
 
 ================================================================================
 STATS & PERFORMANCE
 ================================================================================
 
 Code Size:
-  - project-supervisor.sh: 500 lines
-  - test-patterns.sh: 300 lines  
+  - healme.sh: 500 lines
+  - test-patterns.sh: 300 lines
   - Total: ~2,500 lines (code + docs)
 
 Overhead per Output Line:
@@ -297,7 +297,7 @@ Before deploying to your project:
 [ ] Run ./test-patterns.sh
 [ ] Look at EXAMPLES.md for your tech stack
 [ ] Copy relevant patterns to error-patterns.conf
-[ ] Test with: ./project-supervisor.sh your_command
+[ ] Test with: ./healme.sh your_command
 [ ] View logs with: make logs
 [ ] Add to .gitignore (already provided)
 [ ] Commit to source control
@@ -368,7 +368,7 @@ NEXT STEPS
 
 1. Read QUICKSTART.md
 2. Run: make setup && ./test-patterns.sh
-3. Run: ./project-supervisor.sh your_command
+3. Run: ./healme.sh your_command
 4. Customize error-patterns.conf
 5. Share with team
 6. Integrate with CI/CD
@@ -379,7 +379,7 @@ PROJECT COMPLETE! ✓
 
 Everything is ready to use. Start with:
   1. Read QUICKSTART.md
-  2. Run: ./project-supervisor.sh make dev
+  2. Run: ./healme.sh make dev
   3. Check logs: make logs
 
 Questions? See the documentation files listed above.

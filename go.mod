@@ -1,3 +1,3 @@
-module github.com/purecore/project-supervisor
+module github.com/purecore/healme
 
 go 1.21

@@ -1,14 +1,14 @@
 .PHONY: help setup build-go build-node run-supervised run-supervised-go run-supervised-node install-go install-node clean
 
 help:
-	@echo "ProjectSupervisor - Auto-Healing CLI Agent"
+	@echo "Healme - Auto-Healing CLI Agent"
 	@echo ""
 	@echo "Build Commands:"
 	@echo "  make build-go             - Build Go binary to dist/"
 	@echo "  make build-node           - Build Node.js wrapper to dist/"
 	@echo ""
 	@echo "Run Commands:"
-	@echo "  make run-supervised       - Run command with ProjectSupervisor: make run-supervised CMD='make dev'"
+	@echo "  make run-supervised       - Run command with Healme: make run-supervised CMD='make dev'"
 	@echo "  make run-supervised-go    - Run with Go supervisor:   make run-supervised-go CMD='make dev'"
 	@echo "  make run-supervised-node  - Run with Node supervisor: make run-supervised-node CMD='npm run dev'"
 	@echo ""
@@ -24,8 +24,8 @@ help:
 	@echo ""
 
 setup:
-	@echo "Setting up ProjectSupervisor..."
-	chmod +x project-supervisor.sh
+	@echo "Setting up Healme..."
+	chmod +x healme.sh
 	mkdir -p .supervisor-logs
 	mkdir -p dist
 	@echo "✓ Setup complete"
@@ -35,16 +35,16 @@ setup:
 build-go:
 	@echo "Building Go binary..."
 	@mkdir -p dist
-	go build -ldflags="-s -w" -o dist/project-supervisor ./cmd/supervisor
-	@echo "✓ Go binary built: dist/project-supervisor"
+	go build -ldflags="-s -w" -o dist/healme ./cmd/supervisor
+	@echo "✓ Go binary built: dist/healme"
 
 build-node:
 	@echo "Building Node.js wrapper..."
 	@mkdir -p dist
-	@cp src/supervisor.mjs dist/project-supervisor.mjs 2>/dev/null || true
-	@printf '#!/bin/sh\nexec node "%s/src/supervisor.mjs" "$$@"\n' "$(CURDIR)" > dist/project-supervisor
-	@chmod +x dist/project-supervisor
-	@echo "✓ Node.js wrapper built: dist/project-supervisor"
+	@cp src/supervisor.mjs dist/healme.mjs 2>/dev/null || true
+	@printf '#!/bin/sh\nexec node "%s/src/supervisor.mjs" "$$@"\n' "$(CURDIR)" > dist/healme
+	@chmod +x dist/healme
+	@echo "✓ Node.js wrapper built: dist/healme"
 
 # ─── Run with Supervisor ─────────────────────────────────────────────────────
 
@@ -54,7 +54,7 @@ run-supervised:
 		echo "Example: make run-supervised CMD='make dev'"; \
 		exit 1; \
 	fi
-	./project-supervisor.sh $(CMD)
+	./healme.sh $(CMD)
 
 # Run a command using the Go-compiled supervisor
 run-supervised-go: build-go
@@ -62,10 +62,10 @@ run-supervised-go: build-go
 		echo "Usage: make run-supervised-go CMD='your command here'"; \
 		echo "Example: make run-supervised-go CMD='make dev'"; \
 		echo ""; \
-		echo "Running demo: echo 'Hello from ProjectSupervisor (Go)'"; \
-		./dist/project-supervisor echo "Hello from ProjectSupervisor Go"; \
+		echo "Running demo: echo 'Hello from Healme (Go)'"; \
+		./dist/healme echo "Hello from Healme Go"; \
 	else \
-		./dist/project-supervisor $(CMD); \
+		./dist/healme $(CMD); \
 	fi
 
 # Run a command using the Node.js supervisor
@@ -74,8 +74,8 @@ run-supervised-node:
 		echo "Usage: make run-supervised-node CMD='your command here'"; \
 		echo "Example: make run-supervised-node CMD='npm run dev'"; \
 		echo ""; \
-		echo "Running demo: echo 'Hello from ProjectSupervisor Node.js'"; \
-		node src/supervisor.mjs echo "Hello from ProjectSupervisor Node.js"; \
+		echo "Running demo: echo 'Hello from Healme Node.js'"; \
+		node src/supervisor.mjs echo "Hello from Healme Node.js"; \
 	else \
 		node src/supervisor.mjs $(CMD); \
 	fi
@@ -83,7 +83,7 @@ run-supervised-node:
 # Example: Run with Bash supervisor wrapping external project
 run-supervised-bash:
 	@echo "Running with Bash supervisor..."
-	./project-supervisor.sh $(CMD)
+	./healme.sh $(CMD)
 
 # ─── Install Globally ───────────────────────────────────────────────────────
 
@@ -108,7 +108,7 @@ logs-all:
 # ─── Clean ───────────────────────────────────────────────────────────────────
 
 clean:
-	@echo "Cleaning ProjectSupervisor logs and build artifacts..."
+	@echo "Cleaning Healme logs and build artifacts..."
 	rm -rf .supervisor-logs/*.log
 	rm -rf dist/
 	@echo "✓ Cleaned"

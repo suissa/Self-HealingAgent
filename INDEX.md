@@ -1,4 +1,4 @@
-# ProjectSupervisor - File Index & Project Structure
+# Healme - File Index & Project Structure
 
 Complete guide to every file in the project.
 
@@ -10,7 +10,7 @@ Complete guide to every file in the project.
 | **README.md** | Complete user guide | Users & Developers |
 | **EXAMPLES.md** | Real-world use cases | Users |
 | **ARCHITECTURE.md** | Technical design & internals | Developers |
-| **project-supervisor.sh** | Main agent script | System |
+| **healme.sh** | Main agent script | System |
 | **error-patterns.conf** | Error pattern definitions | Configuration |
 | **test-patterns.sh** | Pattern validation tool | Developers & Testing |
 | **Makefile** | Convenience commands | CLI Users |
@@ -27,7 +27,7 @@ Complete guide to every file in the project.
 ├── EXAMPLES.md           ← Real-world scenarios
 ├── ARCHITECTURE.md       ← Technical deep dive
 │
-├── project-supervisor.sh ← Main agent (executable)
+├── healme.sh ← Main agent (executable)
 ├── error-patterns.conf   ← Error → Solution mappings
 ├── test-patterns.sh      ← Pattern validator (executable)
 ├── Makefile             ← Convenient CLI commands
@@ -151,16 +151,16 @@ Complete guide to every file in the project.
 
 ### Scripts
 
-#### `project-supervisor.sh` (executable)
+#### `healme.sh` (executable)
 **The main agent** - Monitors output, detects errors, executes remediation.
 
 **Size:** ~500 lines
 
 **Usage:**
 ```bash
-./project-supervisor.sh <command> [args...]
-./project-supervisor.sh make dev
-./project-supervisor.sh npm run dev
+./healme.sh <command> [args...]
+./healme.sh make dev
+./healme.sh npm run dev
 ```
 
 **Key Functions:**
@@ -296,7 +296,7 @@ make dev-watch             # Watch pattern file changes (needs inotifywait)
 **Extending:**
 ```makefile
 run-supervised-custom:
-	./project-supervisor.sh your_custom_command
+	./healme.sh your_custom_command
 ```
 
 ---
@@ -321,7 +321,7 @@ run-supervised-custom:
 ### "I want to get started right now"
 1. Read: `QUICKSTART.md` (5 min)
 2. Run: `make setup` (30 sec)
-3. Run: `./project-supervisor.sh make dev`
+3. Run: `./healme.sh make dev`
 
 ### "I want to understand what this does"
 1. Read: `README.md` - Overview section (10 min)
@@ -333,18 +333,18 @@ run-supervised-custom:
 2. Look at: `EXAMPLES.md` for your tech stack (10 min)
 3. Copy error patterns from examples to `error-patterns.conf`
 4. Test with: `./test-patterns.sh`
-5. Run: `./project-supervisor.sh your_command`
+5. Run: `./healme.sh your_command`
 
 ### "I want to extend it with custom patterns"
 1. Read: `README.md` - Configuration section (10 min)
 2. Read: `EXAMPLES.md` - Adding Custom Patterns (10 min)
 3. Edit: `error-patterns.conf`
 4. Test: `./test-patterns.sh`
-5. Run: `./project-supervisor.sh your_command`
+5. Run: `./healme.sh your_command`
 
 ### "I want to implement a custom solution"
 1. Read: `ARCHITECTURE.md` - Extensibility Patterns (15 min)
-2. Edit: `project-supervisor.sh` - add function to `execute_solution()`
+2. Edit: `healme.sh` - add function to `execute_solution()`
 3. Reference: `EXAMPLES.md` - Complex Example section
 4. Test: `./test-patterns.sh --verbose`
 
@@ -357,8 +357,8 @@ run-supervised-custom:
 ### "I want to understand internals"
 1. Read: `ARCHITECTURE.md` - System Overview (20 min)
 2. Read: `ARCHITECTURE.md` - Core Components (20 min)
-3. Read: `project-supervisor.sh` - source code (30 min)
-4. Trace execution with: `bash -x ./project-supervisor.sh make dev`
+3. Read: `healme.sh` - source code (30 min)
+4. Trace execution with: `bash -x ./healme.sh make dev`
 
 ---
 
@@ -368,7 +368,7 @@ run-supervised-custom:
 
 1. **Identify the error**
    ```bash
-   ./project-supervisor.sh your_command 2>&1 | grep -i error
+   ./healme.sh your_command 2>&1 | grep -i error
    ```
 
 2. **Test the regex**
@@ -390,12 +390,12 @@ run-supervised-custom:
 
 5. **Test in practice**
    ```bash
-   ./project-supervisor.sh your_command
+   ./healme.sh your_command
    ```
 
 ### Adding a New Solution
 
-1. **Implement the function** in `project-supervisor.sh`
+1. **Implement the function** in `healme.sh`
    ```bash
    my_solution() {
        log_info "Running my solution..."
@@ -418,7 +418,7 @@ run-supervised-custom:
 
 4. **Test**
    ```bash
-   ./project-supervisor.sh your_command
+   ./healme.sh your_command
    ```
 
 ### Running Tests
@@ -441,7 +441,7 @@ echo "your error" | grep -E "your.*pattern"
 
 ```bash
 # Enable trace mode
-bash -x ./project-supervisor.sh make dev 2>&1 | tee debug.log
+bash -x ./healme.sh make dev 2>&1 | tee debug.log
 
 # View logs
 tail -f .supervisor-logs/supervisor-*.log
@@ -461,7 +461,7 @@ docker logs service_name
 
 | File | Lines | Purpose |
 |------|-------|---------|
-| project-supervisor.sh | ~500 | Main agent |
+| healme.sh | ~500 | Main agent |
 | error-patterns.conf | ~50 | Configuration |
 | test-patterns.sh | ~300 | Testing |
 | README.md | ~600 | Documentation |
@@ -479,7 +479,7 @@ docker logs service_name
 - **Full Guide:** `README.md`
 - **Examples:** `EXAMPLES.md`
 - **Technical Details:** `ARCHITECTURE.md`
-- **Main Script:** `project-supervisor.sh`
+- **Main Script:** `healme.sh`
 - **Patterns:** `error-patterns.conf`
 - **Testing:** `test-patterns.sh`
 
@@ -500,7 +500,7 @@ docker logs service_name
 
 ## Contributing
 
-To improve ProjectSupervisor:
+To improve Healme:
 
 1. Identify improvement (new pattern, solution, or feature)
 2. Create test case (in `test-patterns.sh` or `EXAMPLES.md`)

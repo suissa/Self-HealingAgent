@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * Build script for Node.js version of ProjectSupervisor
+ * Build script for Node.js version of Healme
  * Creates a wrapper script in dist/ that invokes the supervisor
  */
 
@@ -20,11 +20,11 @@ mkdirSync(distDir, { recursive: true });
 const srcFile = join(PROJECT_ROOT, "src", "supervisor.mjs");
 
 if (platform === "win32") {
-  const wrapperPath = join(distDir, "project-supervisor.cmd");
+  const wrapperPath = join(distDir, "healme.cmd");
   writeFileSync(wrapperPath, `@echo off\r\nnode "${srcFile}" %*\r\n`);
   console.log(`✓ Built: ${wrapperPath}`);
 } else {
-  const wrapperPath = join(distDir, "project-supervisor");
+  const wrapperPath = join(distDir, "healme");
   writeFileSync(wrapperPath, `#!/bin/sh\nexec node "${srcFile}" "$@"\n`);
   chmodSync(wrapperPath, 0o755);
   console.log(`✓ Built: ${wrapperPath}`);

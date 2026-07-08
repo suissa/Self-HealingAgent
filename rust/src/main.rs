@@ -277,7 +277,7 @@ fn main() {
     let epoch = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs();
     let log_file = log_dir.join(format!("supervisor-{}.log", epoch));
     
-    log_info(&log_file, "ProjectSupervisor (Rust) initialized");
+    log_info(&log_file, "Healme (Rust) initialized");
     log_info(&log_file, &format!("Logs: {}", log_file.display()));
     
     let patterns = load_error_patterns(&log_file);
