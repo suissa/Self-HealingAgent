@@ -1,4 +1,4 @@
-# ProjectSupervisor Logs and Temporary Files
+# Healme Logs and Temporary Files
 
 # Logs directory (contains sensitive data and PII)
 .supervisor-logs/

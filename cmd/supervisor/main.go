@@ -493,7 +493,7 @@ func main() {
 
 	defer sup.cleanup()
 
-	sup.logInfo("ProjectSupervisor initialized (Go)")
+	sup.logInfo("Healme initialized (Go)")
 	sup.logInfo("Logs: %s", sup.logFile)
 
 	if err := sup.loadErrorPatterns(); err != nil {
@@ -506,7 +506,7 @@ func main() {
 		sup.mainArgs = os.Args[2:]
 	}
 
-	sup.logInfo("Starting ProjectSupervisor")
+	sup.logInfo("Starting Healme")
 	sup.logInfo("Command: %s", strings.Join(os.Args[1:], " "))
 	fmt.Fprintln(os.Stderr)
 

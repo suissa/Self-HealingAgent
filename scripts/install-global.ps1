@@ -1,9 +1,9 @@
 <#
 .SYNOPSIS
-    Install ProjectSupervisor globally on Windows (PowerShell native version)
+    Install Healme globally on Windows (PowerShell native version)
 
 .DESCRIPTION
-    Builds the Go or Node.js version and installs it to %LOCALAPPDATA%\ProjectSupervisor\bin,
+    Builds the Go or Node.js version and installs it to %LOCALAPPDATA%\Healme\bin,
     adds it to the User PATH, and verifies it's executable.
 
 .PARAMETER Variant
@@ -25,7 +25,7 @@ $ErrorActionPreference = 'Stop'
 # ─── Config ──────────────────────────────────────────────────────────────────
 
 $ProjectRoot = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
-$BinDir = Join-Path $env:LOCALAPPDATA 'ProjectSupervisor\bin'
+$BinDir = Join-Path $env:LOCALAPPDATA 'Healme\bin'
 $DistDir = Join-Path $ProjectRoot 'dist'
 
 # ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -41,7 +41,7 @@ function Build-Go {
     Write-Info "Building Go binary..."
 
     New-Item -ItemType Directory -Force -Path $DistDir | Out-Null
-    $outputBinary = Join-Path $DistDir 'project-supervisor.exe'
+    $outputBinary = Join-Path $DistDir 'healme.exe'
 
     try {
         Push-Location $ProjectRoot
@@ -72,7 +72,7 @@ function Build-Node {
     }
 
     # Create a .cmd wrapper
-    $wrapperPath = Join-Path $DistDir 'project-supervisor.cmd'
+    $wrapperPath = Join-Path $DistDir 'healme.cmd'
     $content = "@echo off`r`nnode `"$srcFile`" %*`r`n"
     Set-Content -Path $wrapperPath -Value $content -NoNewline
     Write-Ok "Node.js wrapper created: $wrapperPath"
@@ -89,12 +89,12 @@ function Install-Binary($binaryPath) {
     if ($Variant -eq 'node') {
         # Create .cmd wrapper pointing to source
         $srcFile = Join-Path $ProjectRoot 'src\supervisor.mjs'
-        $destPath = Join-Path $BinDir 'project-supervisor.cmd'
+        $destPath = Join-Path $BinDir 'healme.cmd'
         $content = "@echo off`r`nnode `"$srcFile`" %*`r`n"
         Set-Content -Path $destPath -Value $content -NoNewline
     }
     else {
-        $destPath = Join-Path $BinDir 'project-supervisor.exe'
+        $destPath = Join-Path $BinDir 'healme.exe'
         Copy-Item -Path $binaryPath -Destination $destPath -Force
     }
 
@@ -133,7 +133,7 @@ function Ensure-OnPath {
 function Verify-Installation {
     Write-Info "Verifying installation..."
 
-    $binaryName = if ($Variant -eq 'node') { 'project-supervisor.cmd' } else { 'project-supervisor.exe' }
+    $binaryName = if ($Variant -eq 'node') { 'healme.cmd' } else { 'healme.exe' }
     $fullPath = Join-Path $BinDir $binaryName
 
     if (-not (Test-Path $fullPath)) {
@@ -149,7 +149,7 @@ function Verify-Installation {
     }
 
     try {
-        $result = Get-Command 'project-supervisor' -ErrorAction SilentlyContinue
+        $result = Get-Command 'healme' -ErrorAction SilentlyContinue
         if ($result) {
             Write-Ok "Found on PATH: $($result.Source)"
         }
@@ -167,7 +167,7 @@ function Verify-Installation {
 # ─── Main ────────────────────────────────────────────────────────────────────
 
 Write-Host ""
-Write-Info "Installing ProjectSupervisor ($Variant) globally..."
+Write-Info "Installing Healme ($Variant) globally..."
 Write-Host ""
 
 # 1. Build
@@ -194,7 +194,7 @@ Write-Host ""
 Write-Ok "Installation complete!"
 Write-Host ""
 Write-Info "Usage:"
-Write-Host "  project-supervisor make dev"
-Write-Host "  project-supervisor npm run dev"
-Write-Host "  project-supervisor python manage.py runserver"
+Write-Host "  healme make dev"
+Write-Host "  healme npm run dev"
+Write-Host "  healme python manage.py runserver"
 Write-Host ""

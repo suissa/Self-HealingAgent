@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * Cross-platform global install script for ProjectSupervisor
+ * Cross-platform global install script for Healme
  *
  * Usage:
  *   node scripts/install-global.mjs go
@@ -9,16 +9,16 @@
  *
  * What it does:
  *   1. Builds the binary (Go) or prepares the script (Node)
- *   2. Copies to ~/.local/bin/ (Linux/macOS) or %LOCALAPPDATA%\ProjectSupervisor\bin\ (Windows)
+ *   2. Copies to ~/.local/bin/ (Linux/macOS) or %LOCALAPPDATA%\Healme\bin\ (Windows)
  *   3. Ensures the bin directory is on PATH
  *   4. Verifies the binary is executable
  */
 
 import { execSync } from "node:child_process";
-import { existsSync, mkdirSync, copyFileSync, chmodSync, writeFileSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, mkdirSync, copyFileSync, chmodSync, writeFileSync, readFileSync } from "node:fs";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { platform, env, arch } from "node:process";
+import { platform, env } from "node:process";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -47,19 +47,40 @@ function warn(msg) {
 
 // ─── Platform Detection ────────────────────────────────────────────────────
 
-const IS_WINDOWS = platform === "win32";
 const HOME = env.HOME || env.USERPROFILE || "";
+
+function detectPlatformFromPwd() {
+  try {
+    const pwdOutput = execSync("pwd", { encoding: "utf-8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+    if (pwdOutput.includes("\\")) {
+      log(`Detected Windows from pwd output: ${pwdOutput}`);
+      return "windows";
+    }
+    if (pwdOutput.includes("/")) {
+      log(`Detected Linux/macOS from pwd output: ${pwdOutput}`);
+      return "unix";
+    }
+    warn(`Could not detect path separator from pwd output: ${pwdOutput}`);
+  } catch (err) {
+    warn(`Could not run pwd for platform detection: ${err.message}`);
+  }
+
+  return platform === "win32" ? "windows" : "unix";
+}
+
+const PLATFORM_KIND = detectPlatformFromPwd();
+const IS_WINDOWS = PLATFORM_KIND === "windows";
 
 function getBinDir() {
   if (IS_WINDOWS) {
     const localAppData = env.LOCALAPPDATA || join(HOME, "AppData", "Local");
-    return join(localAppData, "ProjectSupervisor", "bin");
+    return join(localAppData, "Healme", "bin");
   }
   return join(HOME, ".local", "bin");
 }
 
 function getBinaryName() {
-  return IS_WINDOWS ? "project-supervisor.exe" : "project-supervisor";
+  return IS_WINDOWS ? "healme.exe" : "healme";
 }
 
 // ─── Build Go ──────────────────────────────────────────────────────────────
@@ -166,14 +187,14 @@ function buildNode() {
 
   if (IS_WINDOWS) {
     // Create a .cmd wrapper for Windows
-    const wrapperPath = join(distDir, "project-supervisor.cmd");
+    const wrapperPath = join(distDir, "healme.cmd");
     const content = `@echo off\r\nnode "%~dp0..\\src\\supervisor.mjs" %*\r\n`;
     writeFileSync(wrapperPath, content);
     success(`Node.js wrapper created: ${wrapperPath}`);
     return wrapperPath;
   } else {
     // Create a shell wrapper for Unix
-    const wrapperPath = join(distDir, "project-supervisor");
+    const wrapperPath = join(distDir, "healme");
     const content = `#!/bin/sh\nexec node "${srcFile}" "$@"\n`;
     writeFileSync(wrapperPath, content);
     chmodSync(wrapperPath, 0o755);
@@ -194,7 +215,7 @@ function installBinary(binaryPath, variant) {
   mkdirSync(binDir, { recursive: true });
 
   // Determine what to copy
-  const destBinary = join(binDir, IS_WINDOWS && variant === "node" ? "project-supervisor.cmd" : binaryName);
+  const destBinary = join(binDir, IS_WINDOWS && variant === "node" ? "healme.cmd" : binaryName);
 
   if (variant === "node") {
     // For Node, we need to create a standalone wrapper that finds the source
@@ -282,23 +303,31 @@ function addToPathWindows(binDir) {
 function addToPathUnix(binDir) {
   log("Adding to shell PATH...");
 
-  const exportLine = `\n# ProjectSupervisor\nexport PATH="${binDir}:$PATH"\n`;
+  const exportLine = `\n# Healme\nexport PATH="${binDir}:$PATH"\n`;
 
   const shellConfigs = [
-    join(HOME, ".bashrc"),
     join(HOME, ".zshrc"),
     join(HOME, ".profile"),
+    join(HOME, ".bash_profile"),
+    join(HOME, ".bash_login"),
+    join(HOME, ".bashrc"),
   ];
 
   let added = false;
+  let sourceFile = null;
 
   for (const configFile of shellConfigs) {
-    if (!existsSync(configFile)) continue;
+    try {
+      execSync(`ls "${configFile}"`, { stdio: "ignore" });
+    } catch {
+      continue;
+    }
 
     const content = readFileSync(configFile, "utf-8");
     if (content.includes(binDir)) {
       success(`Already in ${configFile}`);
       added = true;
+      sourceFile ??= configFile;
       continue;
     }
 
@@ -306,6 +335,8 @@ function addToPathUnix(binDir) {
       writeFileSync(configFile, content + exportLine);
       success(`Added to ${configFile}`);
       added = true;
+      sourceFile = configFile;
+      break;
     } catch (err) {
       warn(`Could not write to ${configFile}: ${err.message}`);
     }
@@ -318,13 +349,22 @@ function addToPathUnix(binDir) {
       writeFileSync(profilePath, exportLine);
       success(`Created ${profilePath} with PATH entry`);
       added = true;
+      sourceFile = profilePath;
     } catch (err) {
       error(`Failed to create .profile: ${err.message}`);
     }
   }
 
-  if (added) {
-    warn("Restart your terminal or run: source ~/.bashrc (or ~/.zshrc)");
+  if (added && sourceFile) {
+    try {
+      execSync(`. "${sourceFile}"`, { shell: "/bin/sh", stdio: "ignore" });
+      success(`Sourced ${sourceFile}`);
+    } catch (err) {
+      warn(`Could not source ${sourceFile}: ${err.message}`);
+    }
+    warn(`Restart your terminal if PATH is not refreshed, or run: source ${sourceFile}`);
+  } else if (added) {
+    warn("Restart your terminal if PATH is not refreshed");
   } else {
     warn(`Please add this to your shell config:\n  export PATH="${binDir}:$PATH"`);
   }
@@ -337,7 +377,7 @@ function addToPathUnix(binDir) {
 function verifyInstallation(binDir, variant) {
   log("Verifying installation...");
 
-  const binaryName = variant === "node" && IS_WINDOWS ? "project-supervisor.cmd" : getBinaryName();
+  const binaryName = variant === "node" && IS_WINDOWS ? "healme.cmd" : getBinaryName();
   const fullPath = join(binDir, binaryName);
 
   // Check file exists
@@ -375,7 +415,7 @@ function verifyInstallation(binDir, variant) {
   // Try 'which' or 'where'
   try {
     const whichCmd = IS_WINDOWS ? "where" : "which";
-    const result = execSync(`${whichCmd} project-supervisor`, {
+    const result = execSync(`${whichCmd} healme`, {
       encoding: "utf-8",
       env: testEnv,
       stdio: ["pipe", "pipe", "pipe"],
@@ -405,7 +445,7 @@ function main() {
   }
 
   console.log();
-  log(`Installing ProjectSupervisor (${variant}) globally...`);
+  log(`Installing Healme (${variant}) globally...`);
   console.log();
 
   // 1. Build
@@ -439,9 +479,9 @@ function main() {
   success("Installation complete!");
   console.log();
   log("Usage:");
-  console.log("  project-supervisor make dev");
-  console.log("  project-supervisor npm run dev");
-  console.log("  project-supervisor python manage.py runserver");
+  console.log("  healme make dev");
+  console.log("  healme npm run dev");
+  console.log("  healme python manage.py runserver");
   console.log();
 }
 

@@ -1,4 +1,4 @@
-# ProjectSupervisor Examples
+# Healme Examples
 
 Real-world examples for different project types and error scenarios.
 
@@ -50,13 +50,13 @@ services:
 
 ```bash
 # Method 1: Direct
-./project-supervisor.sh make dev
+./healme.sh make dev
 
 # Method 2: Via Makefile
 make run-supervised-go
 
 # Method 3: With custom timeout
-timeout 120 ./project-supervisor.sh make dev
+timeout 120 ./healme.sh make dev
 ```
 
 ### What Happens
@@ -68,7 +68,7 @@ timeout 120 ./project-supervisor.sh make dev
    exit status 1
    ```
 
-2. **ProjectSupervisor detects error:**
+2. **Healme detects error:**
    ```
    [!] Error detected: postgres_startup_delay
    [INFO] Pattern match: failed to connect to
@@ -97,9 +97,9 @@ timeout 120 ./project-supervisor.sh make dev
 ### Logs
 
 ```
-[2026-06-16 20:50:21] [INFO] ProjectSupervisor initialized
+[2026-06-16 20:50:21] [INFO] Healme initialized
 [2026-06-16 20:50:21] [INFO] Logs: .supervisor-logs/supervisor-1718562621.log
-[2026-06-16 20:50:21] [INFO] Starting ProjectSupervisor
+[2026-06-16 20:50:21] [INFO] Starting Healme
 [2026-06-16 20:50:21] [INFO] Command: make dev
 [2026-06-16 20:50:23] [!] Error detected: postgres_startup_delay
 [2026-06-16 20:50:23] [INFO] Starting remediation pipeline: start_docker_desktop,docker_compose_up,postgres_health_check,retry_main_command
@@ -188,7 +188,7 @@ services:
 ### Usage
 
 ```bash
-./project-supervisor.sh npm run dev
+./healme.sh npm run dev
 
 # Or via Makefile
 make run-supervised-node
@@ -263,10 +263,10 @@ volumes:
 
 ```bash
 # Run migrations with auto-healing
-./project-supervisor.sh python manage.py migrate
+./healme.sh python manage.py migrate
 
 # Run dev server with auto-healing
-./project-supervisor.sh python manage.py runserver
+./healme.sh python manage.py runserver
 
 # Via Makefile
 make run-supervised-python
@@ -311,7 +311,7 @@ $ echo "Service connection failed: service-xyz (error: timeout after 5s)" | \
 ### Step 3: Create a Solution Function
 
 ```bash
-# In project-supervisor.sh
+# In healme.sh
 restart_custom_service() {
     log_info "Restarting custom service..."
     
@@ -343,7 +343,7 @@ custom_service_timeout|Service connection failed: .* \(error: .*\)|external_serv
 ### Step 5: Test
 
 ```bash
-./project-supervisor.sh make dev
+./healme.sh make dev
 ```
 
 ---
@@ -458,7 +458,7 @@ test_pattern "Cannot connect to the Docker daemon" \
 
 ### Enable Detailed Logging
 
-Edit `project-supervisor.sh`:
+Edit `healme.sh`:
 
 ```bash
 # Add at the start of functions
@@ -471,13 +471,13 @@ debug_log() {
 
 Run with:
 ```bash
-DEBUG=1 ./project-supervisor.sh make dev
+DEBUG=1 ./healme.sh make dev
 ```
 
 ### Trace Execution
 
 ```bash
-bash -x ./project-supervisor.sh make dev 2>&1 | tee debug.log
+bash -x ./healme.sh make dev 2>&1 | tee debug.log
 ```
 
 ### Check Pattern File Syntax

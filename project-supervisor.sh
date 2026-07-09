@@ -1,15 +1,15 @@
 #!/bin/bash
 
 ################################################################################
-# ProjectSupervisor - CLI Agent for Auto-Healing Project Startup Errors
+# Healme - CLI Agent for Auto-Healing Project Startup Errors
 #
 # Monitors terminal output, detects errors semantically, and executes solutions
 # automatically using configurable error patterns and remediation pipelines.
 #
 # Usage:
-#   ./project-supervisor.sh make dev
-#   ./project-supervisor.sh npm run dev
-#   ./project-supervisor.sh python manage.py runserver
+#   ./healme.sh make dev
+#   ./healme.sh npm run dev
+#   ./healme.sh python manage.py runserver
 ################################################################################
 
 set -o pipefail
@@ -68,7 +68,7 @@ log_warning() {
 setup() {
     mkdir -p "$LOG_DIR"
     mkfifo "$FIFO_PATH" 2>/dev/null || true
-    log_info "ProjectSupervisor initialized"
+    log_info "Healme initialized"
     log_info "Logs: $LOG_FILE"
 }
 
@@ -389,7 +389,7 @@ main() {
     setup
     load_error_patterns
 
-    log_info "Starting ProjectSupervisor"
+    log_info "Starting Healme"
     log_info "Command: $@"
     echo ""
 

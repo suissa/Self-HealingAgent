@@ -1,6 +1,6 @@
-# ProjectSupervisor - Quick Start (5 minutes)
+# Healme - Quick Start (5 minutes)
 
-Get ProjectSupervisor running in your project RIGHT NOW.
+Get Healme running in your project RIGHT NOW.
 
 ## Step 1: Install (1 minute)
 
@@ -10,7 +10,7 @@ cp -r .supervisor /path/to/your/project/
 cd /path/to/your/project/.supervisor
 
 # Make scripts executable
-chmod +x project-supervisor.sh test-patterns.sh
+chmod +x healme.sh test-patterns.sh
 
 # Done! No dependencies, pure bash
 ```
@@ -25,11 +25,11 @@ make dev
 
 ### After:
 ```bash
-./project-supervisor.sh make dev
+./healme.sh make dev
 # Auto-detects error, starts Docker, retries ✓
 ```
 
-**That's it!** ProjectSupervisor now handles your startup errors.
+**That's it!** Healme now handles your startup errors.
 
 ## Step 3: Verify It Works (2 minutes)
 
@@ -64,7 +64,7 @@ All tests passed!
 
 ### View your errors:
 ```bash
-./project-supervisor.sh make dev 2>&1 | grep -i error
+./healme.sh make dev 2>&1 | grep -i error
 ```
 
 ### Add custom patterns:
@@ -80,33 +80,33 @@ my_error_pattern|your error text here|category|docker_compose_up,retry_main_comm
 
 ```bash
 # Go/Make
-./project-supervisor.sh make dev
+./healme.sh make dev
 
 # Node.js
-./project-supervisor.sh npm run dev
+./healme.sh npm run dev
 
 # Python
-./project-supervisor.sh python manage.py runserver
+./healme.sh python manage.py runserver
 
 # Ruby
-./project-supervisor.sh bundle exec rails server
+./healme.sh bundle exec rails server
 
 # Docker
-./project-supervisor.sh docker-compose up
+./healme.sh docker-compose up
 ```
 
 ## Common Errors & Fixes
 
 ### ✗ "Permission denied"
 ```bash
-chmod +x project-supervisor.sh
+chmod +x healme.sh
 ```
 
 ### ✗ "No such file or directory: error-patterns.conf"
 Make sure you're in the `.supervisor` directory:
 ```bash
 cd .supervisor
-./project-supervisor.sh make dev
+./healme.sh make dev
 ```
 
 ### ✗ "docker: command not found"
@@ -129,7 +129,7 @@ echo "$ERROR" | grep -E "$PATTERN"
 
 ```bash
 # Show latest run
-./project-supervisor.sh make dev
+./healme.sh make dev
 
 # Details in
 cat .supervisor-logs/supervisor-*.log | tail -50
@@ -149,7 +149,7 @@ make logs
 
 | Task | Command |
 |------|---------|
-| Run with auto-healing | `./project-supervisor.sh make dev` |
+| Run with auto-healing | `./healme.sh make dev` |
 | Test patterns | `./test-patterns.sh` |
 | View logs | `make logs` or `cat .supervisor-logs/*.log` |
 | Run tests (verbose) | `./test-patterns.sh --verbose` |
@@ -169,7 +169,7 @@ exit status 1
 
 ### Solution:
 ```bash
-./project-supervisor.sh make dev
+./healme.sh make dev
 ```
 
 **Auto-healing steps:**
@@ -194,7 +194,7 @@ exit status 1
 ```bash
 # Should show no errors
 ls -la
-# ├── project-supervisor.sh
+# ├── healme.sh
 # ├── error-patterns.conf
 # ├── test-patterns.sh
 # ├── Makefile
@@ -205,16 +205,16 @@ ls -la
 
 # All scripts should be executable
 file *.sh
-# project-supervisor.sh: Bourne-Again shell script
+# healme.sh: Bourne-Again shell script
 # test-patterns.sh: Bourne-Again shell script
 ```
 
 ## Pro Tips
 
-**Tip 1:** Keep ProjectSupervisor in source control
+**Tip 1:** Keep Healme in source control
 ```bash
 git add .supervisor/
-git commit -m "feat: add ProjectSupervisor for auto-healing"
+git commit -m "feat: add Healme for auto-healing"
 ```
 
 **Tip 2:** Create team-specific patterns
@@ -226,14 +226,14 @@ our_service_error|Our service failed|external_service|docker_compose_up,retry_ma
 **Tip 3:** Integration with CI/CD
 ```yaml
 # GitHub Actions
-- name: Run with ProjectSupervisor
-  run: ./.supervisor/project-supervisor.sh make dev
+- name: Run with Healme
+  run: ./.supervisor/healme.sh make dev
 ```
 
 **Tip 4:** Add to Makefile
 ```makefile
 dev-supervised:
-	./.supervisor/project-supervisor.sh make dev
+	./.supervisor/healme.sh make dev
 ```
 
 Then: `make dev-supervised`
@@ -241,7 +241,7 @@ Then: `make dev-supervised`
 **Tip 5:** Watch logs live
 ```bash
 # Terminal 1
-./project-supervisor.sh make dev
+./healme.sh make dev
 
 # Terminal 2
 tail -f .supervisor-logs/supervisor-*.log
@@ -257,7 +257,7 @@ tail -f .supervisor-logs/supervisor-*.log
 
 ## What's Next?
 
-- [ ] Run `./project-supervisor.sh make dev`
+- [ ] Run `./healme.sh make dev`
 - [ ] Check logs with `make logs`
 - [ ] Read `EXAMPLES.md` for your tech stack
 - [ ] Customize `error-patterns.conf` for your errors

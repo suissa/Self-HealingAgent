@@ -25,7 +25,7 @@ function setup() {
     if (!is_dir($LOG_DIR)) {
         mkdir($LOG_DIR, 0755, true);
     }
-    log_info("ProjectSupervisor initialized");
+    log_info("Healme initialized");
     log_info("Logs: $LOG_FILE");
 }
 
@@ -354,7 +354,7 @@ function main($argv) {
     setup();
     $patterns = load_error_patterns();
     
-    log_info("Starting ProjectSupervisor (PHP)");
+    log_info("Starting Healme (PHP)");
     log_info("Command: " . implode(" ", $args));
     echo "\n";
     

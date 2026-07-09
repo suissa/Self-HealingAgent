@@ -340,7 +340,7 @@ pub fn main() !void {
     var log_file_buf: [128]u8 = undefined;
     const log_file = try std.fmt.bufPrint(&log_file_buf, "../.supervisor-logs/supervisor-{d}.log", .{currentTimestamp()});
 
-    logInfo(log_file, "ProjectSupervisor (Zig) initialized");
+    logInfo(log_file, "Healme (Zig) initialized");
     
     const patterns = loadErrorPatterns(allocator, log_file) catch &[_]ErrorPattern{};
     
