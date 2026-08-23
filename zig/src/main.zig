@@ -242,8 +242,61 @@ fn printServiceLogs(allocator: std.mem.Allocator, log_file: []const u8) bool {
     return true;
 }
 
+fn autoLanguageCommandRemediation(allocator: std.mem.Allocator, log_file: []const u8, main_cmd: []const []const u8) bool {
+    logInfo(log_file, "Attempting generic language/tool command remediation...");
+
+    var known_tools = std.ArrayList([]const u8).init(allocator);
+    defer known_tools.deinit();
+
+    if (main_cmd.len > 0) {
+        known_tools.append(main_cmd[0]) catch {};
+    }
+    const tools_list = [_][]const u8{
+        "zig", "go", "cargo", "npm", "yarn", "pnpm", "bun", "deno",
+        "composer", "pip", "poetry", "mix", "flutter", "git", "docker", "make", "dotnet", "rake"
+    };
+    for (tools_list) |t| {
+        known_tools.append(t) catch {};
+    }
+
+    const file = std.fs.cwd().openFile(log_file, .{}) catch return false;
+    defer file.close();
+
+    var buf_reader = std.io.bufferedReader(file.reader());
+    var in_stream = buf_reader.reader();
+    var line_buf: [4096]u8 = undefined;
+
+    while (in_stream.readUntilDelimiterOrEof(&line_buf, '\n') catch null) |line| {
+        for (known_tools.items) |tool| {
+            if (std.mem.indexOf(u8, line, tool)) |idx| {
+                const rest = line[idx + tool.len ..];
+                var words_iter = std.mem.tokenizeAny(u8, rest, " \t'\".,;:!()[]{}");
+                var current_args = std.ArrayList([]const u8).init(allocator);
+                defer current_args.deinit();
+
+                current_args.append(tool) catch continue;
+
+                while (words_iter.next()) |w| {
+                    if (w.len == 0) continue;
+                    current_args.append(w) catch break;
+
+                    if (runCommandSilently(allocator, current_args.items)) {
+                        logSuccess(log_file, "Generic remediation command succeeded");
+                        return true;
+                    }
+                }
+            }
+        }
+    }
+
+    logError(log_file, "No generic remediation command succeeded");
+    return false;
+}
+
 fn executeSolution(allocator: std.mem.Allocator, solution_name: []const u8, log_file: []const u8, main_cmd: []const []const u8) bool {
-    if (std.mem.eql(u8, solution_name, "start_docker_desktop")) {
+    if (std.mem.eql(u8, solution_name, "auto_language_command_remediation")) {
+        return autoLanguageCommandRemediation(allocator, log_file, main_cmd);
+    } else if (std.mem.eql(u8, solution_name, "start_docker_desktop")) {
         return startDockerDesktop(allocator, log_file);
     } else if (std.mem.eql(u8, solution_name, "start_docker_daemon")) {
         return startDockerDaemon(allocator, log_file);

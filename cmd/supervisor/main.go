@@ -39,17 +39,19 @@ type ErrorPattern struct {
 // ─── Supervisor ─────────────────────────────────────────────────────────────
 
 type Supervisor struct {
-	scriptDir       string
-	configFile      string
-	logDir          string
-	logFile         string
-	tempOutput      string
-	patterns        []ErrorPattern
-	mainCommand     string
-	mainArgs        []string
-	maxStages       int
-	logWriter       *os.File
-	mu              sync.Mutex
+	scriptDir          string
+	configFile         string
+	logDir             string
+	logFile            string
+	tempOutput         string
+	patterns           []ErrorPattern
+	mainCommand        string
+	mainArgs           []string
+	maxStages          int
+	remediationSuccess bool
+	capturedOutput     []string
+	logWriter          *os.File
+	mu                 sync.Mutex
 }
 
 func NewSupervisor() (*Supervisor, error) {
@@ -223,6 +225,8 @@ func (s *Supervisor) executeRemediationPipeline(pattern *ErrorPattern) {
 
 func (s *Supervisor) executeSolution(name string) bool {
 	switch name {
+	case "auto_language_command_remediation":
+		return s.autoLanguageCommandRemediation()
 	case "start_docker_desktop":
 		return s.startDockerDesktop()
 	case "start_docker_daemon":
@@ -242,6 +246,100 @@ func (s *Supervisor) executeSolution(name string) bool {
 }
 
 // ─── Solution Implementations ───────────────────────────────────────────────
+
+func (s *Supervisor) autoLanguageCommandRemediation() bool {
+	s.logInfo("Attempting generic language/tool command remediation...")
+
+	s.mu.Lock()
+	lines := append([]string(nil), s.capturedOutput...)
+	s.mu.Unlock()
+
+	if len(lines) == 0 {
+		f, err := os.Open(s.tempOutput)
+		if err == nil {
+			scanner := bufio.NewScanner(f)
+			for scanner.Scan() {
+				lines = append(lines, scanner.Text())
+			}
+			f.Close()
+		}
+	}
+
+	if len(lines) == 0 {
+		s.logError("No output log found for remediation")
+		return false
+	}
+
+	baseCmd := filepath.Base(s.mainCommand)
+	knownTools := []string{
+		baseCmd, "zig", "go", "cargo", "npm", "yarn", "pnpm", "bun", "deno",
+		"composer", "pip", "poetry", "mix", "flutter", "git", "docker", "make", "dotnet", "rake",
+	}
+
+	for _, rawLine := range lines {
+		line := strings.TrimSpace(rawLine)
+		if line == "" {
+			continue
+		}
+
+		for _, tool := range knownTools {
+			if tool == "" {
+				continue
+			}
+
+			var candidates []string
+
+			quotedPattern := fmt.Sprintf(`['"](%s[ '"a-zA-Z0-9_.-]+)['"]`, regexp.QuoteMeta(tool))
+			if reQuoted, err := regexp.Compile(quotedPattern); err == nil {
+				matches := reQuoted.FindAllStringSubmatch(line, -1)
+				for _, m := range matches {
+					if len(m) > 1 {
+						candidates = append(candidates, strings.TrimSpace(m[1]))
+					}
+				}
+			}
+
+			unquotedPattern := fmt.Sprintf(`\b%s\b([^\.\;\!\:\,\'\"]+)`, regexp.QuoteMeta(tool))
+			if reUnquoted, err := regexp.Compile(unquotedPattern); err == nil {
+				if m := reUnquoted.FindStringSubmatch(line); len(m) > 1 {
+					candidates = append(candidates, tool+" "+strings.TrimSpace(m[1]))
+				}
+			}
+
+			for _, cand := range candidates {
+				words := strings.Fields(cand)
+				if len(words) <= 1 || words[0] != tool {
+					continue
+				}
+
+				var currentArgs []string
+				for i := 1; i < len(words); i++ {
+					word := strings.Trim(words[i], ".,;:!?'\"()")
+					if word == "" {
+						continue
+					}
+					currentArgs = append(currentArgs, word)
+
+					tryCmdStr := fmt.Sprintf("%s %s", words[0], strings.Join(currentArgs, " "))
+					s.logInfo("Executing generic remediation attempt: %s", tryCmdStr)
+
+					cmd := exec.Command(words[0], currentArgs...)
+					cmd.Stdout = os.Stdout
+					cmd.Stderr = os.Stderr
+
+					if err := cmd.Run(); err == nil {
+						s.logSuccess("Generic remediation command succeeded: %s", tryCmdStr)
+						return true
+					}
+					s.logWarning("Command failed: %s, attempting with next word...", tryCmdStr)
+				}
+			}
+		}
+	}
+
+	s.logError("No generic remediation command succeeded")
+	return false
+}
 
 func (s *Supervisor) startDockerDesktop() bool {
 	s.logInfo("Attempting to start Docker Desktop...")
@@ -354,6 +452,7 @@ func (s *Supervisor) retryMainCommand() bool {
 	}
 
 	s.logSuccess("Main command succeeded after remediation")
+	s.remediationSuccess = true
 	return true
 }
 
@@ -421,6 +520,10 @@ func (s *Supervisor) executeCommand() int {
 				tempFile.WriteString(line + "\n")
 			}
 
+			s.mu.Lock()
+			s.capturedOutput = append(s.capturedOutput, line)
+			s.mu.Unlock()
+
 			// Check for errors
 			if pattern := s.detectError(line); pattern != nil {
 				s.logWarning("Error detected: %s (Category: %s)", pattern.Name, pattern.Category)
@@ -442,6 +545,9 @@ func (s *Supervisor) executeCommand() int {
 	}
 
 	err = cmd.Wait()
+	if s.remediationSuccess {
+		return 0
+	}
 	if err != nil {
 		if exitErr, ok := err.(*exec.ExitError); ok {
 			return exitErr.ExitCode()

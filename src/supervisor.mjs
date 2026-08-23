@@ -48,6 +48,8 @@ class Supervisor {
     this.patterns = [];
     this.mainCommand = "";
     this.mainArgs = [];
+    this.remediationSuccess = false;
+    this.capturedOutput = [];
   }
 
   #findScriptDir() {
@@ -194,6 +196,8 @@ class Supervisor {
 
   executeSolution(name) {
     switch (name) {
+      case "auto_language_command_remediation":
+        return this.#autoLanguageCommandRemediation();
       case "start_docker_desktop":
         return this.#startDockerDesktop();
       case "start_docker_daemon":
@@ -213,6 +217,72 @@ class Supervisor {
   }
 
   // ─── Solution Implementations ─────────────────────────────────────────
+
+  #autoLanguageCommandRemediation() {
+    this.logInfo("Attempting generic language/tool command remediation...");
+
+    let lines = this.capturedOutput;
+    if ((!lines || lines.length === 0) && existsSync(this.tempOutput)) {
+      const content = readFileSync(this.tempOutput, "utf-8");
+      lines = content.split("\n");
+    }
+
+    if (!lines || lines.length === 0) {
+      this.logError("No output log found for remediation");
+      return false;
+    }
+
+    const baseCmd = (this.mainCommand || "").split("/").pop().split("\\").pop();
+    const knownTools = [
+      baseCmd, "zig", "go", "cargo", "npm", "yarn", "pnpm", "bun", "deno",
+      "composer", "pip", "poetry", "mix", "flutter", "git", "docker", "make", "dotnet", "rake"
+    ].filter(Boolean);
+
+    for (const line of lines) {
+      if (!line.trim()) continue;
+
+      for (const tool of knownTools) {
+        let candidates = [];
+
+        const quotedRegex = new RegExp(`['"](${tool}[ '"a-zA-Z0-9_.-]+)['"]`, "g");
+        let qMatch;
+        while ((qMatch = quotedRegex.exec(line)) !== null) {
+          candidates.push(qMatch[1].trim());
+        }
+
+        const unquotedRegex = new RegExp(`\\b${tool}\\b([^\\.\\;\\!\\:\\,\\'\\"]+)`);
+        const uMatch = line.match(unquotedRegex);
+        if (uMatch) {
+          candidates.push(`${tool} ${uMatch[1].trim()}`);
+        }
+
+        for (const cand of candidates) {
+          const words = cand.split(/\s+/).filter(Boolean);
+          if (words.length <= 1 || words[0] !== tool) continue;
+
+          let currentArgs = [];
+          for (let i = 1; i < words.length; i++) {
+            const word = words[i].replace(/[.,;:!?'"()]/g, "").trim();
+            if (!word) continue;
+            currentArgs.push(word);
+
+            const tryCmd = `${words[0]} ${currentArgs.join(" ")}`;
+            this.logInfo(`Executing generic remediation attempt: ${tryCmd}`);
+
+            if (this.#runSync(words[0], currentArgs, { stdio: "inherit" })) {
+              this.logSuccess(`Generic remediation command succeeded: ${tryCmd}`);
+              return true;
+            } else {
+              this.logWarning(`Command failed: ${tryCmd}, attempting with next word...`);
+            }
+          }
+        }
+      }
+    }
+
+    this.logError("No generic remediation command succeeded");
+    return false;
+  }
 
   #runSync(cmd, args = [], opts = {}) {
     try {
@@ -308,6 +378,7 @@ class Supervisor {
 
     if (this.#runSync(this.mainCommand, this.mainArgs, { stdio: "inherit" })) {
       this.logSuccess("Main command succeeded after remediation");
+      this.remediationSuccess = true;
       return true;
     }
 
@@ -351,6 +422,7 @@ class Supervisor {
         }
 
         tempLines.push(line);
+        this.capturedOutput.push(line);
 
         // Check for errors
         const pattern = this.detectError(line);
@@ -381,7 +453,11 @@ class Supervisor {
         } catch {
           // Ignore
         }
-        resolve(code ?? 1);
+        if (this.remediationSuccess) {
+          resolve(0);
+        } else {
+          resolve(code ?? 1);
+        }
       });
 
       child.on("error", (err) => {

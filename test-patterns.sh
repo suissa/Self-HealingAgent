@@ -199,6 +199,50 @@ test_config() {
 }
 
 ################################################################################
+# Language CLI Tests
+################################################################################
+
+test_language_cli() {
+    echo -e "\n${BLUE}=== Language CLI Tests ===${NC}"
+
+    test_pattern \
+        "zig_no_build_file" \
+        "no build.zig file found" \
+        'error: no build.zig file found, in the current directory or any parent directories' \
+        1
+
+    test_pattern \
+        "zig_init_suggestion" \
+        "initialize build.zig template file with" \
+        "info: initialize build.zig template file with 'zig init'" \
+        1
+
+    test_pattern \
+        "go_missing_mod" \
+        "go.mod file not found" \
+        'go: go.mod file not found in current directory or any parent directory' \
+        1
+
+    test_pattern \
+        "cargo_missing_toml" \
+        "could not find \`Cargo.toml\`" \
+        'error: could not find `Cargo.toml` in `/app` or any parent directory' \
+        1
+
+    test_pattern \
+        "npm_missing_package_json" \
+        "enoent ENOENT: no such file or directory, open 'package.json'" \
+        "npm ERR! enoent ENOENT: no such file or directory, open 'package.json'" \
+        1
+
+    test_pattern \
+        "composer_missing_json" \
+        "Composer could not find a composer.json" \
+        'Composer could not find a composer.json file in /app. Use composer init to create one' \
+        1
+}
+
+################################################################################
 # Pattern File Validation
 ################################################################################
 
@@ -222,8 +266,10 @@ validate_patterns_file() {
 
         ((pattern_count++))
 
-        # Validate regex syntax
-        if ! echo "" | grep -E "$pattern" 2>/dev/null >/dev/null; then
+        # Validate regex syntax (grep status 2 indicates invalid regex)
+        echo "" | grep -E "$pattern" 2>/dev/null >/dev/null
+        local grep_status=$?
+        if [[ $grep_status -eq 2 ]]; then
             echo -e "${RED}✗${NC} Invalid regex in pattern: $name"
             echo "  Pattern: $pattern"
             ((invalid_count++))
@@ -305,10 +351,13 @@ main() {
             ;&
         "all" | "config")
             test_config
+            ;&
+        "all" | "language")
+            test_language_cli
             ;;
         *)
             echo "Unknown filter: $FILTER"
-            echo "Available filters: postgres, docker, redis, network, filesystem, config, all"
+            echo "Available filters: postgres, docker, redis, network, filesystem, config, language, all"
             return 1
             ;;
     esac
