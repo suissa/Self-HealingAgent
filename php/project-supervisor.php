@@ -127,6 +127,7 @@ function execute_remediation_pipeline($error_name, $pipeline, $output) {
 
 function execute_solution($solution_name, $error_context) {
     switch ($solution_name) {
+        case "auto_language_command_remediation": return auto_language_command_remediation($error_context);
         case "start_docker_desktop": return start_docker_desktop();
         case "start_docker_daemon": return start_docker_daemon();
         case "docker_compose_up": return docker_compose_up();
@@ -137,6 +138,62 @@ function execute_solution($solution_name, $error_context) {
             log_error("Unknown solution: $solution_name");
             return false;
     }
+}
+
+function auto_language_command_remediation($output) {
+    global $MAIN_COMMAND;
+    log_info("Attempting generic language/tool command remediation...");
+
+    $baseCmd = basename(explode(' ', trim($MAIN_COMMAND))[0]);
+    $knownTools = array_filter([
+        $baseCmd, "zig", "go", "cargo", "npm", "yarn", "pnpm", "bun", "deno",
+        "composer", "pip", "poetry", "mix", "flutter", "git", "docker", "make", "dotnet", "rake"
+    ]);
+
+    $lines = explode("\n", $output);
+    foreach ($lines as $line) {
+        $line = trim($line);
+        if (empty($line)) continue;
+
+        foreach ($knownTools as $tool) {
+            $candidates = [];
+
+            if (preg_match_all("/['\"](" . preg_quote($tool, '/') . "[ '\"a-zA-Z0-9_.-]+)['\"]/", $line, $qMatches)) {
+                foreach ($qMatches[1] as $qm) {
+                    $candidates[] = trim($qm);
+                }
+            }
+
+            if (preg_match("/\b" . preg_quote($tool, '/') . "\b([^\.\;\!\:\,\'\"]+)/", $line, $uMatches)) {
+                $candidates[] = $tool . " " . trim($uMatches[1]);
+            }
+
+            foreach ($candidates as $cand) {
+                $words = preg_split('/\s+/', $cand, -1, PREG_SPLIT_NO_EMPTY);
+                if (count($words) <= 1 || $words[0] !== $tool) continue;
+
+                $currentArgs = [];
+                for ($i = 1; $i < count($words); $i++) {
+                    $word = trim($words[$i], ".,;:!?'\"()");
+                    if (empty($word)) continue;
+                    $currentArgs[] = $word;
+
+                    $tryCmdStr = $words[0] . " " . implode(" ", $currentArgs);
+                    log_info("Executing generic remediation attempt: $tryCmdStr");
+
+                    exec($tryCmdStr . " 2>&1", $cmdOut, $cmdRet);
+                    if ($cmdRet === 0) {
+                        log_success("Generic remediation command succeeded: $tryCmdStr");
+                        return true;
+                    }
+                    log_warning("Command failed: $tryCmdStr, attempting with next word...");
+                }
+            }
+        }
+    }
+
+    log_error("No generic remediation command succeeded");
+    return false;
 }
 
 function start_docker_desktop() {

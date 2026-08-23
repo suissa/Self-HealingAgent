@@ -36,6 +36,7 @@ DETECTED_ERROR=""
 DETECTED_PATTERN=""
 REMEDIATION_STAGE=0
 MAX_REMEDIATION_STAGES=5
+REMEDIATION_SUCCESSFUL=0
 
 ################################################################################
 # Logging & Output
@@ -73,7 +74,7 @@ setup() {
 }
 
 cleanup() {
-    rm -f "$FIFO_PATH" "$TEMP_OUTPUT" 2>/dev/null
+    rm -f "$FIFO_PATH" "$TEMP_OUTPUT" "/tmp/supervisor-$$-success" 2>/dev/null
     log_info "Cleanup completed"
 }
 
@@ -169,6 +170,9 @@ execute_solution() {
     local error_context="$2"
 
     case "$solution_name" in
+        "auto_language_command_remediation")
+            auto_language_command_remediation
+            ;;
         "start_docker_desktop")
             start_docker_desktop
             ;;
@@ -197,6 +201,78 @@ execute_solution() {
 ################################################################################
 # Remediation Solutions
 ################################################################################
+
+auto_language_command_remediation() {
+    log_info "Attempting generic language/tool command remediation..."
+
+    if [[ ! -f "$TEMP_OUTPUT" ]]; then
+        log_error "No output log found for remediation"
+        return 1
+    fi
+
+    # Determine tool commands to search for
+    local main_tool=$(echo "$MAIN_COMMAND" | awk '{print $1}' | xargs basename 2>/dev/null)
+    local tools=("$main_tool" "zig" "go" "cargo" "npm" "yarn" "pnpm" "bun" "deno" "composer" "pip" "poetry" "mix" "flutter" "git" "docker" "make" "dotnet" "rake")
+
+    # Read output line by line
+    local line
+    while IFS= read -r line || [[ -n "$line" ]]; do
+        for tool in "${tools[@]}"; do
+            [[ -z "$tool" ]] && continue
+
+            # Extract candidates
+            local quoted_cmd=""
+            if echo "$line" | grep -qE "['\"]${tool}[ '\"a-zA-Z0-9_.-]+['\"]"; then
+                quoted_cmd=$(echo "$line" | grep -oE "['\"]${tool}[ '\"a-zA-Z0-9_.-]+['\"]" | head -1 | tr -d "'\"")
+            fi
+
+            local candidate_list=()
+            if [[ -n "$quoted_cmd" ]]; then
+                candidate_list+=("$quoted_cmd")
+            fi
+
+            if echo "$line" | grep -qE "\b${tool}\b"; then
+                local unquoted=$(echo "$line" | grep -oE "\b${tool}\b[^\.\;\!\:\,\'\"]+" | head -1 | xargs 2>/dev/null)
+                if [[ -n "$unquoted" ]]; then
+                    candidate_list+=("$unquoted")
+                fi
+            fi
+
+            for cand in "${candidate_list[@]}"; do
+                read -ra words <<< "$cand"
+                if [[ ${#words[@]} -le 1 ]]; then
+                    continue
+                fi
+
+                local cmd_name="${words[0]}"
+                if [[ "$cmd_name" != "$tool" ]]; then
+                    continue
+                fi
+
+                local current_args=""
+                for (( w=1; w<${#words[@]}; w++ )); do
+                    local word="${words[$w]}"
+                    word=$(echo "$word" | tr -d ".,;:!?'\"()")
+                    [[ -z "$word" ]] && continue
+
+                    current_args="$current_args $word"
+                    local try_cmd="$cmd_name$current_args"
+
+                    log_info "Executing generic remediation attempt: $try_cmd"
+                    if eval "$try_cmd"; then
+                        log_success "Generic remediation command succeeded: $try_cmd"
+                        return 0
+                    else
+                        log_warning "Command failed: $try_cmd, attempting with next word..."
+                    fi
+                done
+            done
+        done
+    done < "$TEMP_OUTPUT"
+
+    log_error "No generic remediation command succeeded"
+    return 1
+}
 
 start_docker_desktop() {
     log_info "Attempting to start Docker Desktop..."
@@ -319,6 +395,8 @@ retry_main_command() {
 
     if eval "$MAIN_COMMAND"; then
         log_success "Main command succeeded after remediation"
+        REMEDIATION_SUCCESSFUL=1
+        touch "/tmp/supervisor-$$-success" 2>/dev/null || true
         return 0
     else
         log_error "Main command still failing"
@@ -370,6 +448,11 @@ execute_command() {
     eval "$MAIN_COMMAND" 2>&1 | tee -a "$TEMP_OUTPUT" | monitor_output
     local exit_code=${PIPESTATUS[0]}
     set -e
+
+    if [[ $REMEDIATION_SUCCESSFUL -eq 1 ]] || [[ -f "/tmp/supervisor-$$-success" ]]; then
+        rm -f "/tmp/supervisor-$$-success" 2>/dev/null || true
+        return 0
+    fi
 
     return $exit_code
 }

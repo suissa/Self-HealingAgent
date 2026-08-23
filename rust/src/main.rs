@@ -98,6 +98,7 @@ fn load_error_patterns(log_file: &PathBuf) -> Vec<ErrorPattern> {
 
 fn execute_solution(solution_name: &str, log_file: &PathBuf, main_cmd: &[String]) -> bool {
     match solution_name {
+        "auto_language_command_remediation" => auto_language_command_remediation(log_file, main_cmd),
         "start_docker_desktop" => start_docker_desktop(log_file),
         "start_docker_daemon" => start_docker_daemon(log_file),
         "docker_compose_up" => docker_compose_up(log_file),
@@ -109,6 +110,83 @@ fn execute_solution(solution_name: &str, log_file: &PathBuf, main_cmd: &[String]
             false
         }
     }
+}
+
+fn auto_language_command_remediation(log_file: &PathBuf, main_cmd: &[String]) -> bool {
+    log_info(log_file, "Attempting generic language/tool command remediation...");
+
+    let mut known_tools = vec![
+        "zig", "go", "cargo", "npm", "yarn", "pnpm", "bun", "deno",
+        "composer", "pip", "poetry", "mix", "flutter", "git", "docker", "make", "dotnet", "rake",
+    ];
+
+    let base_cmd = Path::new(&main_cmd[0])
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("");
+    if !base_cmd.is_empty() && !known_tools.contains(&base_cmd) {
+        known_tools.insert(0, base_cmd);
+    }
+
+    if let Ok(file) = fs::File::open(log_file) {
+        let reader = BufReader::new(file);
+        let lines: Vec<String> = reader.lines().filter_map(|l| l.ok()).collect();
+
+        for line in lines {
+            for tool in &known_tools {
+                let mut candidates = Vec::new();
+
+                let quoted_pattern = format!(r#"['"]({}[ '"a-zA-Z0-9_.-]+)['"]"#, regex::escape(tool));
+                if let Ok(re_q) = Regex::new(&quoted_pattern) {
+                    for cap in re_q.captures_iter(&line) {
+                        if let Some(m) = cap.get(1) {
+                            candidates.push(m.as_str().trim().to_string());
+                        }
+                    }
+                }
+
+                let unquoted_pattern = format!(r#"\b{}\b([^\.\;\!\:\,\'\"]+)"#, regex::escape(tool));
+                if let Ok(re_u) = Regex::new(&unquoted_pattern) {
+                    if let Some(cap) = re_u.captures(&line) {
+                        if let Some(m) = cap.get(1) {
+                            candidates.push(format!("{} {}", tool, m.as_str().trim()));
+                        }
+                    }
+                }
+
+                for cand in candidates {
+                    let words: Vec<&str> = cand.split_whitespace().collect();
+                    if words.len() <= 1 || words[0] != *tool {
+                        continue;
+                    }
+
+                    let mut current_args = Vec::new();
+                    for i in 1..words.len() {
+                        let word = words[i].trim_matches(|c: char| c.is_ascii_punctuation() && c != '-' && c != '_');
+                        if word.is_empty() {
+                            continue;
+                        }
+                        current_args.push(word);
+
+                        let try_cmd_str = format!("{} {}", words[0], current_args.join(" "));
+                        log_info(log_file, &format!("Executing generic remediation attempt: {}", try_cmd_str));
+
+                        let mut cmd = Command::new(words[0]);
+                        cmd.args(&current_args);
+
+                        if cmd.status().map(|s| s.success()).unwrap_or(false) {
+                            log_success(log_file, &format!("Generic remediation command succeeded: {}", try_cmd_str));
+                            return true;
+                        }
+                        log_warning(log_file, &format!("Command failed: {}, attempting with next word...", try_cmd_str));
+                    }
+                }
+            }
+        }
+    }
+
+    log_error(log_file, "No generic remediation command succeeded");
+    false
 }
 
 fn start_docker_desktop(log_file: &PathBuf) -> bool {
